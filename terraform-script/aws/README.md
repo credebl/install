@@ -45,7 +45,7 @@ The AWS Terraform configuration automates the deployment of a production-ready, 
 ### AWS Requirements
 - **AWS Account**: Active AWS account with appropriate permissions
 - **AWS CLI**: Configured with credentials and default region
-- **Terraform**: Version >= 0.13 installed locally
+- **Terraform / OpenTofu**: Version >= 1.0 installed locally
 - **Domain & SSL**: Valid domain name and SSL certificate in ACM
 
 ### Required AWS Permissions
@@ -157,10 +157,10 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = ">= 5.6"
+      version = "~> 6.0"
     }
   }
-  required_version = ">= 0.13"
+  required_version = ">= 1.0"
 }
 
 provider "aws" {
@@ -254,9 +254,10 @@ Services exposed through the Application Load Balancer:
    - Database connection required
 
 2. **Keycloak** (Port 8080)
-   - Identity and access management
+   - Identity and access management (image `quay.io/keycloak/keycloak:26.8.4`)
    - Health check: `/documentation.html`
    - Database connection required
+   - In `<environment>-keycloak.env` use `KC_BOOTSTRAP_ADMIN_USERNAME` / `KC_BOOTSTRAP_ADMIN_PASSWORD` (Keycloak 26 replaced `KEYCLOAK_ADMIN` / `KEYCLOAK_ADMIN_PASSWORD`) and the hostname v2 options `KC_HOSTNAME`, `KC_HOSTNAME_ADMIN`, `KC_PROXY_HEADERS=xforwarded`
 
 3. **UI/Studio** (Port 3000)
    - Web-based user interface

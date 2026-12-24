@@ -1,9 +1,7 @@
-version: '3.8'
-
 services:
   nats:
     container_name: credebl-nats
-    image: nats
+    image: nats:2.15.4
     command: ["-c", "/nats-server.conf"]
     ports:
       - '4222:4222'
@@ -13,7 +11,7 @@ services:
       - ./nats-server.conf:/nats-server.conf:ro
   redis:
     container_name: credebl-redis
-    image: redis:6.2-alpine
+    image: redis:8.10-alpine
     restart: always
     ports:
       - '6379:6379'
