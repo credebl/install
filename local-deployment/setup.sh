@@ -4,7 +4,7 @@ set -euo pipefail
 
 # Constants
 LOG_FILE="deployment.log"
-KEYCLOAK_VERSION="25.0.6"
+KEYCLOAK_VERSION="26.8.4"
 TERRAFORM_DIR="../../terraform-script/keycloak/"
 DOCKER_COMPOSE_FILE="docker-compose.yml"
 ROOT_DIR="../../local-deployment/platform/"
@@ -714,7 +714,7 @@ install_nodejs_linux() {
     }
     
     # Add NodeSource repository
-    curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - || {
+    curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - || {
         print_message "red" "Failed to add NodeSource repository"
         exit 1
     }
@@ -1001,8 +1001,8 @@ deploy_keycloak() {
     print_message "purple" "Setting up Keycloak..."
 
     cat > $KC_ENV_FILE <<EOF
-KEYCLOAK_ADMIN=admin
-KEYCLOAK_ADMIN_PASSWORD=admin
+KC_BOOTSTRAP_ADMIN_USERNAME=admin
+KC_BOOTSTRAP_ADMIN_PASSWORD=admin
 
 KC_HTTP_ENABLED=true
 KC_DB=postgres
@@ -1011,13 +1011,11 @@ KC_DB_USERNAME=$KEYCLOAK_DB_USER
 KC_DB_PASSWORD=$KEYCLOAK_DB_PASSWORD
 KC_DB_URL_PORT=$KEYCLOAK_DB_PORT
 
-KC_HOSTNAME_ADMIN_URL=http://$MACHINE_IP:$USED_PORT_KEYCLOAK/
-KC_HOSTNAME_URL=http://$MACHINE_IP:$USED_PORT_KEYCLOAK/
+KC_HOSTNAME_ADMIN=http://$MACHINE_IP:$USED_PORT_KEYCLOAK/
+KC_HOSTNAME=http://$MACHINE_IP:$USED_PORT_KEYCLOAK/
 
-KC_PROXY=edge
-KC_HOSTNAME_STRICT=false
+KC_PROXY_HEADERS=xforwarded
 KC_LOG=console
-KC_HOSTNAME_STRICT_HTTPS=false
 
 KC_HTTPS_ENABLED=false
 EOF
@@ -1079,8 +1077,8 @@ EOF
             -p ${desired_port}:8080 \
             --name "$container_name" \
             --env-file $KC_ENV_FILE \
-            -e KEYCLOAK_ADMIN=admin \
-            -e KEYCLOAK_ADMIN_PASSWORD=admin \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+            -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
             quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} start-dev && \
             print_message "green" "Keycloak started successfully" || {
                 print_message "red" "Failed to start Keycloak container"

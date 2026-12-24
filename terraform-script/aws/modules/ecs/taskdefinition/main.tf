@@ -11,7 +11,7 @@ resource "aws_ecs_task_definition" "with_port_task_definitions" {
   container_definitions = jsonencode([
     {
       name      = each.value.SERVICE_NAME
-      image     = lower(each.value.SERVICE_NAME == "keycloak" ? "quay.io/keycloak/keycloak:25.0.6" : "${var.image_url}/${each.value.SERVICE_NAME}:${var.image_tag}")
+      image     = lower(each.value.SERVICE_NAME == "keycloak" ? "quay.io/keycloak/keycloak:26.8.4" : "${var.image_url}/${each.value.SERVICE_NAME}:${var.image_tag}")
       cpu       = 512
       memory    = 1024
       essential = true
@@ -199,7 +199,7 @@ resource "aws_ecs_task_definition" "nats_service_task_definitions" {
   container_definitions = jsonencode([
     {
       name      = "${var.SERVICE_CONFIG.NATS.SERVICE_NAME}_${count.index+1}"
-      image     = "nats:2.12.4"
+      image     = "nats:2.15.4"
       cpu       = 512
       memory    = 1024
       essential = true

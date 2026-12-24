@@ -137,7 +137,7 @@ cleanup_images() {
     
     # Add any additional images not in docker-compose.yml
     images+=(
-        "quay.io/keycloak/keycloak:25.0.6",
+        "quay.io/keycloak/keycloak:26.8.4",
         "ghcr.io/credebl/credo-controller:latest"
     )
 

@@ -48,7 +48,7 @@ All CREDEBL microservices run natively using Node.js:
 - **Network**: Internet connection for dependencies and external services
 
 ### Required Software (Auto-installed)
-- **Node.js** (v18+) and npm/pnpm
+- **Node.js** (v22+; v24 LTS installed by the setup script) and npm/pnpm
 - **Docker** and Docker Compose (for infrastructure services)
 - **Terraform** (for Keycloak configuration)
 - **PostgreSQL Client** (psql)

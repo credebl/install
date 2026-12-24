@@ -33,9 +33,16 @@ The `roles` scope provides `resource_access` and the built-in `Audience resolve`
 ## Prerequisites
 
 ### Required Software
-- **Terraform** (>= 1.0)
-- **Keycloak Server** (running and accessible)
+- **Terraform / OpenTofu** (>= 1.0)
+- **Keycloak Server** 26.8.4+ (running and accessible)
 - **Network Access** to Keycloak admin endpoints
+
+The configuration uses the maintained `keycloak/keycloak` provider (`~> 5.0`), which supports Keycloak 26.8's Admin REST API security changes. For existing Terraform state created with the older `mrparkers/keycloak` provider, run:
+
+```bash
+terraform state replace-provider -auto-approve registry.terraform.io/mrparkers/keycloak registry.terraform.io/keycloak/keycloak
+terraform init -upgrade
+```
 
 ## Configuration Files
 

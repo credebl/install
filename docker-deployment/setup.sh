@@ -4,7 +4,7 @@ set -euo pipefail
 
 # Constants
 LOG_FILE="deployment.log"
-KEYCLOAK_VERSION="25.0.6"
+KEYCLOAK_VERSION="26.8.4"
 TERRAFORM_DIR="../terraform-script/keycloak/"
 ROOT_DIR="../../docker-deployment/"
 DOCKER_COMPOSE_FILE="docker-compose.yml"
@@ -584,7 +584,7 @@ install_nodejs_linux() {
     }
     
     # Add NodeSource repository
-    curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash - || {
+    curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash - || {
         print_message "red" "Failed to add NodeSource repository"
         exit 1
     }
@@ -875,8 +875,8 @@ deploy_keycloak() {
         docker run -d \
             -p ${desired_port}:8080 \
             --name "$container_name" \
-            -e KEYCLOAK_ADMIN=admin \
-            -e KEYCLOAK_ADMIN_PASSWORD=admin \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
+            -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
             quay.io/keycloak/keycloak:${KEYCLOAK_VERSION} start-dev && \
             print_message "green" "Keycloak started successfully" || {
                 print_message "red" "Failed to start Keycloak container"
