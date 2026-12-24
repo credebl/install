@@ -1,16 +1,26 @@
 resource "keycloak_openid_client" "clients" {
-  for_each          = local.clients
-  realm_id          = keycloak_realm.my_realm.id
-  client_id         = each.value.client_id
-  enabled           = true
-  access_type       = "CONFIDENTIAL"
-  client_authenticator_type     = "client-secret"
-  standard_flow_enabled         = each.value.client_id == "trust-client" ? false : true
-  direct_access_grants_enabled  = each.value.client_id == "trust-client" ? false : true
-  service_accounts_enabled      = true
-  valid_redirect_uris           = each.value.client_id == "trust-client" ? [] : [var.redirect_url]
-  root_url                      = each.value.client_id == "trust-client" ? "" : var.root_url
-  web_origins                   = each.value.client_id == "trust-client" ? [] : [var.root_url]
+  for_each                     = local.clients
+  realm_id                     = keycloak_realm.my_realm.id
+  client_id                    = each.value.client_id
+  enabled                      = true
+  access_type                  = "CONFIDENTIAL"
+  client_authenticator_type    = "client-secret"
+  standard_flow_enabled        = each.value.client_id == "trust-client" ? false : true
+  direct_access_grants_enabled = each.value.client_id == "trust-client" ? false : true
+  service_accounts_enabled     = true
+  valid_redirect_uris          = each.value.client_id == "trust-client" ? [] : [var.redirect_url]
+  root_url                     = each.value.client_id == "trust-client" ? "" : var.root_url
+  web_origins                  = each.value.client_id == "trust-client" ? [] : [var.root_url]
+}
+
+# Explicitly assign the default client scopes that produce the claims verified by
+# the API gateway: `aud`, `client_id`, `email`, `resource_access`,
+# `ecosystem_access`, and `sid`.
+resource "keycloak_openid_client_default_scopes" "client_default_scopes" {
+  for_each       = local.clients
+  realm_id       = keycloak_realm.my_realm.id
+  client_id      = keycloak_openid_client.clients[each.key].id
+  default_scopes = local.default_client_scopes
 }
 
 # Data source to fetch the realm-management client
@@ -20,7 +30,7 @@ data "keycloak_openid_client" "realm_management_client" {
 }
 
 resource "keycloak_openid_client_service_account_role" "create_client_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
@@ -28,7 +38,7 @@ resource "keycloak_openid_client_service_account_role" "create_client_role" {
 }
 
 resource "keycloak_openid_client_service_account_role" "manage_clients_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
@@ -36,7 +46,7 @@ resource "keycloak_openid_client_service_account_role" "manage_clients_role" {
 }
 
 resource "keycloak_openid_client_service_account_role" "query_clients_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
@@ -44,7 +54,7 @@ resource "keycloak_openid_client_service_account_role" "query_clients_role" {
 }
 
 resource "keycloak_openid_client_service_account_role" "view_clients_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
@@ -52,7 +62,7 @@ resource "keycloak_openid_client_service_account_role" "view_clients_role" {
 }
 
 resource "keycloak_openid_client_service_account_role" "manage_users_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
@@ -60,7 +70,7 @@ resource "keycloak_openid_client_service_account_role" "manage_users_role" {
 }
 
 resource "keycloak_openid_client_service_account_role" "query_users_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
@@ -68,7 +78,7 @@ resource "keycloak_openid_client_service_account_role" "query_users_role" {
 }
 
 resource "keycloak_openid_client_service_account_role" "view_users_role" {
-  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" }
+  for_each                = { for k, v in local.clients : k => v if v.client_id != "trust-client" && v.client_id != "adeyaClient" }
   realm_id                = keycloak_realm.my_realm.id
   service_account_user_id = keycloak_openid_client.clients[each.key].service_account_user_id
   client_id               = data.keycloak_openid_client.realm_management_client.id
