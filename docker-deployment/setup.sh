@@ -22,6 +22,21 @@ sed_inplace() {
     fi
 }
 
+# Idempotently set KEY=value in an env file (replacing commented defaults too)
+upsert_env_var() {
+    local var_name=$1
+    local var_value=$2
+    local env_file=${3:-.env}
+    local escaped_value
+    escaped_value=$(printf '%s' "$var_value" | perl -pe 's/([&|\\])/\\$1/g')
+
+    if grep -q "^#*${var_name}=" "$env_file"; then
+        sed_inplace "s|^#*${var_name}=.*|${var_name}=${escaped_value}|" "$env_file"
+    else
+        printf '%s=%s\n' "$var_name" "$var_value" >> "$env_file"
+    fi
+}
+
 # Function to print colored messages
 print_message() {
     local color=$1
@@ -942,6 +957,11 @@ update_keycloak_secret() {
         print_message "red" "Failed to extract CREDEBL_CLIENT_SECRET from secret.env"
         return 1
     fi
+
+    TF_JWT_AUDIENCE=$(grep '^JWT_AUDIENCE=' secret.env | cut -d '=' -f2-)
+    if [ -z "$TF_JWT_AUDIENCE" ]; then
+        TF_JWT_AUDIENCE="account"
+    fi
     
     cd "${ROOT_DIR}" || {
         print_message "red" "Failed to change directory to ${ROOT_DIR}"
@@ -980,7 +1000,20 @@ update_keycloak_secret() {
         }
     fi
 
-    print_message "green" "Keycloak secret updated in .env successfully."
+    # API gateway JWT verification: pin the exact issuer/JWKS emitted by this
+    # Keycloak realm and the audiences produced by the Terraform audience mapper.
+    KEYCLOAK_REALM_VALUE=$(grep '^KEYCLOAK_REALM=' .env | cut -d '=' -f2-)
+    if [ -z "$KEYCLOAK_REALM_VALUE" ]; then
+        KEYCLOAK_REALM_VALUE="credebl-platform"
+    fi
+    ISSUER_URL="${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM_VALUE}"
+    upsert_env_var "JWT_TRUSTED_ISSUERS" "$ISSUER_URL" .env
+    upsert_env_var "KEYCLOAK_JWKS_URI" "${ISSUER_URL}/protocol/openid-connect/certs" .env
+    upsert_env_var "KEYCLOAK_MANAGEMENT_ADEYA_CLIENT_ID" "adeyaClient" .env
+    upsert_env_var "JWT_AUDIENCE" "${TF_JWT_AUDIENCE},realm-management,credeblClient,adminClient,adeyaClient" .env
+    upsert_env_var "JWT_MOBILE_AUDIENCE" "${TF_JWT_AUDIENCE},adeyaClient" .env
+
+    print_message "green" "Keycloak secret and JWT verification settings updated in .env successfully."
 }
 
 generate_secret() {

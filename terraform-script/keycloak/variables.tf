@@ -33,3 +33,9 @@ variable "password" {
 variable "trust_client_role" {
   type = string
 }
+
+variable "jwt_audience" {
+  type        = string
+  default     = "account"
+  description = "Custom audience value added to access tokens and allowed by the API gateway (JWT_AUDIENCE / JWT_MOBILE_AUDIENCE)."
+}

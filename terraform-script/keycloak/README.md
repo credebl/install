@@ -17,6 +17,14 @@ The Terraform configuration automates the complete setup of Keycloak for CREDEBL
 1. **adminClient** - Administrative access for platform management
 2. **credeblClient** - Main platform client for user authentication
 3. **trustClient** - Client for trust-based operations
+4. **adeyaClient** - Mobile client (`azp` expected by the `mobile-jwt` strategy)
+
+### API Gateway JWT Verification
+The realm is configured with RS256 signing and the default client scopes (`web-origins`, `acr`, `profile`, `roles`, `basic`, `email`, `credebl-audience`) on every client. The `credebl-audience` client scope carries:
+- an **Audience** mapper (`oidc-audience-mapper`) adding `var.jwt_audience` (default `account`) to the `aud` claim of access tokens;
+- a **User Session Note** mapper emitting `client_id` so service-account tokens are recognised without `sid`.
+
+The `roles` scope provides `resource_access` and the built-in `Audience resolve` mapper; `profile` and `email` provide `email` and `ecosystem_access`. `setup.sh` wires the matching gateway variables into `.env`: `JWT_TRUSTED_ISSUERS`, `KEYCLOAK_JWKS_URI`, `KEYCLOAK_MANAGEMENT_ADEYA_CLIENT_ID`, `JWT_AUDIENCE`, and `JWT_MOBILE_AUDIENCE`. If you change `jwt_audience` in `terraform.tfvars`, update `JWT_AUDIENCE` and `JWT_MOBILE_AUDIENCE` in `.env` to include the same value.
 
 ### Role-Based Access Control (RBAC)
 - **Realm Roles**: `holder` role for credential holders
@@ -45,6 +53,7 @@ redirect_url = "http://localhost:3000/*"
 username = "admin"
 password = "admin"
 trust_client_role = "trust-client-role"
+jwt_audience = "account"
 ```
 
 ## Usage Instructions
