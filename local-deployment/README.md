@@ -13,7 +13,7 @@ The local deployment sets up a complete CREDEBL development environment by:
 - **Environment Configuration**: Sets up all necessary environment variables and configurations
 
 ### Infrastructure Services (Containerized)
-- **PostgreSQL**: Database server (containerized or external)
+- **PostgreSQL**: Database server 18.7-alpine (containerized or external)
 - **Redis**: Caching and session management (containerized)
 - **NATS**: Message broker for microservice communication (containerized)
 - **Keycloak**: Identity and access management (containerized)
@@ -51,7 +51,7 @@ All CREDEBL microservices run natively using Node.js:
 - **Node.js** (v22+; v24 LTS installed by the setup script) and npm/pnpm
 - **Docker** and Docker Compose (for infrastructure services)
 - **Terraform** (for Keycloak configuration)
-- **PostgreSQL Client** (psql)
+- **PostgreSQL Client** (psql 18)
 - **Git** (for source code management)
 
 ### External Dependencies

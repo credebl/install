@@ -528,7 +528,7 @@ version: '3'
 services:
   postgres:
     container_name: credebl-postgres
-    image: postgres:16.16
+    image: postgres:18.7-alpine
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -601,6 +601,22 @@ fi
 
 }
 
+setup_postgresql_apt_repo() {
+    if [ -f /etc/apt/sources.list.d/pgdg.list ]; then
+        return 0
+    fi
+    sudo apt-get update || return 1
+    sudo apt-get install -y curl ca-certificates gnupg || return 1
+    sudo install -d /usr/share/postgresql-common/pgdg
+    sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc \
+        https://www.postgresql.org/media/keys/ACCC4CF8.asc || return 1
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt ${VERSION_CODENAME}-pgdg main" | \
+        sudo tee /etc/apt/sources.list.d/pgdg.list >/dev/null
+    sudo apt-get update
+}
+
 install_psql() {
     if command_exists psql; then
         print_message "green" "psql already installed"
@@ -609,8 +625,12 @@ install_psql() {
     print_message "yellow" "psql not found. Installing PostgreSQL client..."
     case "$OS_ID" in
         "ubuntu"|"debian")
-            sudo apt-get install -y postgresql-client-16 || {
-                print_message "red" "Failed to install PostgreSQL 16 client"
+            setup_postgresql_apt_repo || {
+                print_message "red" "Failed to configure PostgreSQL APT repository"
+                exit 1
+            }
+            sudo apt-get install -y postgresql-client-18 || {
+                print_message "red" "Failed to install PostgreSQL 18 client"
                 exit 1
             }
             ;;
@@ -619,11 +639,11 @@ install_psql() {
                 print_message "red" "Homebrew required but not found. Install via: https://brew.sh"
                 exit 1
             fi
-            brew install postgresql@16 || {
-                print_message "red" "Failed to install PostgreSQL 16 client via Homebrew"
+            brew install postgresql@18 || {
+                print_message "red" "Failed to install PostgreSQL 18 client via Homebrew"
                 exit 1
             }
-            export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+            export PATH="$(brew --prefix postgresql@18)/bin:$PATH"
             ;;
         *)
             print_message "red" "Unsupported OS for psql installation: $OS_ID"
@@ -707,8 +727,12 @@ install_nodejs_linux() {
         exit 1
     }
     
-    # Install prerequisites including PostgreSQL client
-    sudo apt-get install -y ca-certificates curl gnupg postgresql-client-16 || {
+    # Install prerequisites including PostgreSQL 18 client
+    setup_postgresql_apt_repo || {
+        print_message "red" "Failed to configure PostgreSQL APT repository"
+        exit 1
+    }
+    sudo apt-get install -y ca-certificates curl gnupg postgresql-client-18 || {
         print_message "red" "Failed to install prerequisites"
         exit 1
     }
@@ -748,14 +772,14 @@ install_nodejs_macos() {
         exit 1
     }
     
-    # Install PostgreSQL 16 client if not already installed
+    # Install PostgreSQL 18 client if not already installed
     if ! command_exists psql; then
-        print_message "yellow" "Installing PostgreSQL 16 client..."
-        brew install postgresql@16 || {
-            print_message "red" "Failed to install PostgreSQL 16 client via Homebrew"
+        print_message "yellow" "Installing PostgreSQL 18 client..."
+        brew install postgresql@18 || {
+            print_message "red" "Failed to install PostgreSQL 18 client via Homebrew"
             exit 1
         }
-        export PATH="$(brew --prefix postgresql@16)/bin:$PATH"
+        export PATH="$(brew --prefix postgresql@18)/bin:$PATH"
     fi
     
     print_message "green" "Node.js and PostgreSQL client installed successfully on macOS"
@@ -875,15 +899,15 @@ install_docker_debian() {
 install_docker_macos() {
     print_message "blue" "Detected macOS. Checking Docker installation..."
     if ! command -v psql >/dev/null 2>&1; then
-    echo "psql not found. Installing PostgreSQL 16 via Homebrew..."
+    echo "psql not found. Installing PostgreSQL 18 via Homebrew..."
 
-    # Install PostgreSQL 16 (includes psql)
-    brew install postgresql@16
+    # Install PostgreSQL 18 (includes psql)
+    brew install postgresql@18
 
     # Add Homebrew paths (Apple Silicon + Intel support)
-    export PATH="$(brew --prefix postgresql@16)/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+    export PATH="$(brew --prefix postgresql@18)/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-    echo "PostgreSQL 16 installed. psql is now available."
+    echo "PostgreSQL 18 installed. psql is now available."
     else
     echo "psql already installed."
     fi
